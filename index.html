@@ -1,0 +1,2053 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>视频广告跳转京东薯片商品页 Demo</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --panel: #1a1f2a;
+      --line: #2a3242;
+      --text: #ecf1f8;
+      --muted: #9ba7bb;
+      --accent: #25d366;
+      --warning: #ffb02e;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+        "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background: #0b0f1a;
+      color: var(--text);
+      display: block;
+      padding: 0;
+    }
+    .app {
+      width: 100vw;
+      height: 100vh;
+      display: grid;
+      grid-template-rows: auto 1fr;
+      gap: 0;
+      overflow: hidden;
+      background: radial-gradient(circle at 30% 20%, #24314a 0%, #0b0f1a 48%);
+    }
+    .title {
+      height: 44px;
+      display: flex;
+      align-items: center;
+      padding: 0 18px;
+      font-size: 18px;
+      font-weight: 700;
+      border-bottom: 1px solid #ffffff10;
+      background: #070b12d9;
+    }
+    .stage {
+      min-height: 0;
+      border: 0;
+      border-radius: 0;
+      background: #151a22;
+      box-shadow: none;
+      padding: 12px;
+      position: relative;
+      overflow: hidden;
+      display: grid;
+      grid-template-rows: 1fr auto;
+    }
+    .player-wrap {
+      position: relative;
+      min-height: 0;
+      height: 100%;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid #3b4558;
+      background: #000;
+      aspect-ratio: auto;
+    }
+    video {
+      width: 100%;
+      height: 100%;
+      display: block;
+      background: #000;
+      transition: opacity 0.28s ease;
+    }
+
+    .performance-layout {
+      display: none;
+      grid-template-columns: minmax(180px, 22%) minmax(0, 1fr) minmax(180px, 22%);
+      gap: 14px;
+      align-items: stretch;
+      min-height: 0;
+      height: 100%;
+      background:
+        radial-gradient(circle at 16% 18%, #00e5ff1f 0 12%, transparent 34%),
+        radial-gradient(circle at 86% 22%, #ff2bd61f 0 10%, transparent 32%),
+        linear-gradient(135deg, #0b0f1a 0%, #11182b 100%);
+    }
+
+    .stage.performance-mode {
+      background: #0b0f1a;
+      border-color: #00e5ff55;
+      box-shadow: 0 0 36px #00e5ff1c inset;
+    }
+
+    .stage.performance-mode + .status,
+    .stage.performance-mode .status {
+      align-self: end;
+    }
+
+    .stage.performance-mode .performance-layout {
+      display: grid;
+      min-height: 0;
+      height: 100%;
+    }
+
+    .stage.performance-mode > .player-wrap {
+      display: none;
+    }
+
+    .performance-video-shell {
+      position: relative;
+      min-width: 0;
+      display: grid;
+      align-content: stretch;
+      min-height: 100%;
+    }
+
+    .performance-video-shell .player-wrap {
+      width: 100%;
+      height: 100%;
+      aspect-ratio: auto;
+      min-height: 100%;
+      display: block;
+      border-radius: 16px;
+      background:
+        radial-gradient(circle at 50% 20%, #00e5ff18 0 18%, transparent 42%),
+        linear-gradient(180deg, #070b14 0%, #0b0f1a 100%);
+    }
+
+    .performance-video-shell video {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      object-position: center center;
+      background: transparent;
+    }
+
+    .side-panel {
+      position: relative;
+      overflow: hidden;
+      border: 1px solid #ffffff16;
+      border-radius: 16px;
+      background: linear-gradient(180deg, #0f1728db 0%, #080c16e8 100%);
+      box-shadow: inset 0 0 0 1px #00e5ff12, 0 10px 28px #00000044;
+      min-height: 100%;
+    }
+
+    .side-panel-title {
+      position: relative;
+      z-index: 2;
+      padding: 12px 12px 8px;
+      color: #9eeaff;
+      font-size: 13px;
+      font-weight: 900;
+      letter-spacing: .12em;
+      border-bottom: 1px solid #ffffff12;
+      background: #07101dcc;
+    }
+
+    .danmaku-panel {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .danmaku-stream {
+      position: relative;
+      flex: 1;
+      overflow: hidden;
+      min-height: 360px;
+    }
+
+    .danmaku-item {
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      bottom: -34px;
+      width: max-content;
+      max-width: calc(100% - 24px);
+      border-radius: 999px;
+      padding: 5px 9px;
+      color: #f3fbff;
+      background: #ffffff14;
+      border: 1px solid #ffffff20;
+      box-shadow: 0 0 12px #00e5ff24;
+      font-size: 12px;
+      white-space: nowrap;
+      animation: danmakuUp 4.8s linear forwards;
+    }
+
+    .emotion-panel {
+      padding-bottom: 14px;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+    }
+
+    .emotion-body {
+      padding: 14px;
+      display: grid;
+      gap: 14px;
+      align-content: center;
+    }
+
+    .emotion-character {
+      color: #fff;
+      font-size: 17px;
+      font-weight: 900;
+      text-shadow: 0 0 14px #00e5ff66;
+    }
+
+    .emotion-meter {
+      position: relative;
+      height: 26px;
+      border-radius: 999px;
+      overflow: hidden;
+      background: #ffffff10;
+      border: 1px solid #ffffff18;
+      box-shadow: inset 0 0 16px #00000088;
+    }
+
+    .emotion-fill {
+      width: 0%;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, #00b8ff, #44e3ff);
+      box-shadow: 0 0 16px #00b8ff99;
+      transition: width .3s ease, background .3s ease, box-shadow .3s ease;
+    }
+
+    .emotion-panel[data-state="active"] .emotion-fill {
+      background: linear-gradient(90deg, #ffd84d, #ffae00);
+      box-shadow: 0 0 16px #ffd84d99;
+    }
+
+    .emotion-panel[data-state="burst"] .emotion-fill {
+      background: linear-gradient(90deg, #ff4d2e, #ff004c);
+      box-shadow: 0 0 20px #ff2e4dcc;
+    }
+
+    .emotion-value {
+      color: #dff7ff;
+      font-size: 30px;
+      font-weight: 900;
+      letter-spacing: -.04em;
+    }
+
+    .emotion-desc {
+      border-radius: 12px;
+      padding: 12px;
+      color: #bcd7e8;
+      font-size: 13px;
+      line-height: 1.5;
+      background: #ffffff0c;
+      border: 1px solid #ffffff14;
+    }
+
+    @keyframes danmakuUp {
+      from { transform: translateY(0); opacity: 0; }
+      8% { opacity: 1; }
+      86% { opacity: 1; }
+      to { transform: translateY(-430px); opacity: 0; }
+    }
+
+    @media (max-width: 900px) {
+      .performance-layout {
+        grid-template-columns: 1fr;
+      }
+      .danmaku-panel,
+      .emotion-panel {
+        min-height: 160px;
+      }
+      .danmaku-stream {
+        min-height: 150px;
+      }
+    }
+    .status {
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 14px;
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      min-height: 32px;
+    }
+    .chip {
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 5px 10px;
+      background: #ffffff08;
+    }
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: none;
+      place-items: center;
+      align-content: safe center;
+      padding: 12px;
+      overflow-y: auto;
+      background: #05070cbf;
+      z-index: 4;
+    }
+    #interactionOverlay {
+      z-index: 5;
+    }
+    .overlay.show {
+      display: grid;
+    }
+    .card {
+      width: min(860px, 100%);
+      max-height: min(88vh, 640px);
+      overflow-y: auto;
+      background: linear-gradient(180deg, #1c2330 0%, #141b26 100%);
+      border: 1px solid #3d475d;
+      border-radius: 14px;
+      padding: 14px 16px;
+      display: grid;
+      gap: 12px;
+    }
+    .card h2 {
+      margin: 0;
+      font-size: 20px;
+    }
+    .card-sub {
+      color: var(--muted);
+      font-size: 14px;
+    }
+    #roleOverlay {
+      background:
+        radial-gradient(circle at 18% 18%, #00e5ff30 0 12%, transparent 34%),
+        radial-gradient(circle at 82% 16%, #ff2bd630 0 10%, transparent 32%),
+        linear-gradient(135deg, #050812e8 0%, #0b0f1af2 52%, #10132af0 100%);
+    }
+
+    #roleOverlay::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(#ffffff08 1px, transparent 1px),
+        linear-gradient(90deg, #ffffff08 1px, transparent 1px);
+      background-size: 34px 34px;
+      mask-image: radial-gradient(circle at center, #000 0 44%, transparent 78%);
+      animation: gridDrift 12s linear infinite;
+    }
+
+    #roleOverlay::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 30% 72%, #00f0ff24 0 2px, transparent 3px),
+        radial-gradient(circle at 68% 32%, #ff3df224 0 2px, transparent 3px),
+        radial-gradient(circle at 78% 76%, #ffe66d24 0 2px, transparent 3px);
+      background-size: 170px 120px, 220px 160px, 190px 130px;
+      animation: particleFloat 7s ease-in-out infinite alternate;
+    }
+
+    .role-select-card {
+      width: min(980px, 100%);
+      max-height: min(92vh, 720px);
+      position: relative;
+      overflow: hidden;
+      border: 1px solid #00e5ff80;
+      border-radius: 22px;
+      padding: 22px;
+      background:
+        linear-gradient(180deg, #111a31e8 0%, #070b16f2 100%),
+        radial-gradient(circle at 50% -10%, #00e5ff40, transparent 40%);
+      box-shadow:
+        0 0 0 1px #ff2bd633 inset,
+        0 0 34px #00e5ff26,
+        0 20px 70px #00000085;
+      backdrop-filter: blur(10px);
+    }
+
+    .role-select-card::before {
+      content: "CHARACTER SELECT";
+      position: absolute;
+      right: 18px;
+      top: 14px;
+      color: #00e5ff44;
+      font-size: 12px;
+      font-weight: 900;
+      letter-spacing: .24em;
+    }
+
+    .role-select-card h2 {
+      margin: 0;
+      font-size: clamp(24px, 3vw, 36px);
+      letter-spacing: .04em;
+      color: #ffffff;
+      text-shadow: 0 0 18px #00e5ffaa;
+    }
+
+    .role-select-card .card-sub {
+      color: #a9dfff;
+      font-size: 14px;
+      letter-spacing: .04em;
+    }
+
+    .roles {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+      perspective: 1000px;
+    }
+
+    .role {
+      --neon: #00e5ff;
+      position: relative;
+      border: 1px solid color-mix(in srgb, var(--neon) 60%, #ffffff 10%);
+      border-radius: 20px;
+      background:
+        linear-gradient(180deg, #15213b 0%, #090d18 100%),
+        radial-gradient(circle at 50% 0%, color-mix(in srgb, var(--neon) 26%, transparent), transparent 62%);
+      padding: 0;
+      overflow: hidden;
+      text-align: center;
+      cursor: pointer;
+      transition: transform .24s ease, filter .24s ease, opacity .24s ease, box-shadow .24s ease, border-color .24s ease;
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      box-shadow: 0 0 0 1px #ffffff10 inset, 0 12px 30px #00000073;
+      isolation: isolate;
+    }
+
+    .role:nth-child(2) { --neon: #ff2bd6; }
+    .role:nth-child(3) { --neon: #ffe66d; }
+    .role:nth-child(4) { --neon: #7bff8a; }
+
+    .role::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      background: linear-gradient(135deg, transparent 0 30%, color-mix(in srgb, var(--neon) 28%, transparent) 50%, transparent 70%);
+      opacity: .45;
+      transform: translateX(-58%);
+      transition: transform .42s ease, opacity .24s ease;
+    }
+
+    .role::after {
+      content: "";
+      position: absolute;
+      inset: 8px;
+      border: 1px solid color-mix(in srgb, var(--neon) 50%, transparent);
+      border-radius: 15px;
+      pointer-events: none;
+      opacity: .7;
+    }
+
+    .role:hover {
+      border-color: var(--neon);
+      box-shadow:
+        0 0 22px color-mix(in srgb, var(--neon) 52%, transparent),
+        0 20px 48px #00000091,
+        0 0 0 1px #ffffff20 inset;
+      transform: translateY(-8px) scale(1.045) rotateX(2deg);
+      filter: saturate(1.16) brightness(1.08);
+    }
+
+    .role:hover::before {
+      transform: translateX(46%);
+      opacity: .85;
+    }
+
+    .roles.has-selection .role:not(.selected) {
+      opacity: .36;
+      filter: grayscale(.78) brightness(.62);
+      transform: scale(.96);
+    }
+
+    .roles.has-selection .role.selected {
+      opacity: 1;
+      border-color: #fff;
+      transform: translateY(-10px) scale(1.075);
+      box-shadow:
+        0 0 0 2px var(--neon),
+        0 0 34px color-mix(in srgb, var(--neon) 72%, transparent),
+        0 22px 56px #000000a3;
+    }
+
+    .role-photo {
+      width: 100%;
+      height: clamp(220px, 34vh, 360px);
+      background: #0b1020;
+      overflow: hidden;
+      flex-shrink: 0;
+      display: block;
+      position: relative;
+    }
+
+    .role-photo img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center top;
+      display: block;
+      transform: none;
+      filter: saturate(1.08) contrast(1.04);
+      clip-path: none;
+      -webkit-mask-image: none;
+      mask-image: none;
+      mix-blend-mode: normal;
+    }
+
+    .role-name {
+      position: relative;
+      padding: 12px 8px 14px;
+      font-size: 16px;
+      font-weight: 900;
+      letter-spacing: 0.12em;
+      border-top: 1px solid color-mix(in srgb, var(--neon) 45%, transparent);
+      background: linear-gradient(90deg, #ffffff08, color-mix(in srgb, var(--neon) 18%, transparent), #ffffff08);
+      text-shadow: 0 0 10px color-mix(in srgb, var(--neon) 70%, transparent);
+    }
+    .card--interaction {
+      width: min(520px, 100%);
+      max-height: min(88vh, 520px);
+    }
+    .interaction-actions {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .action-btn {
+      border: 1px solid var(--line);
+      background: linear-gradient(180deg, #1f2735 0%, #151b26 100%);
+      border-radius: 12px;
+      color: var(--text);
+      padding: 18px 10px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: .2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      min-height: 72px;
+    }
+    .action-btn:hover {
+      border-color: var(--warning);
+      background: #ffb02e22;
+      box-shadow: 0 6px 20px #00000044;
+      transform: translateY(-1px);
+    }
+
+    .villain-card {
+      border-color: #7b2cff;
+      background: linear-gradient(180deg, #231638 0%, #14101f 100%);
+    }
+
+    .villain-actions {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .villain-btn {
+      border: 1px solid #53406e;
+      background: linear-gradient(180deg, #2f2048 0%, #1a1227 100%);
+      border-radius: 12px;
+      color: var(--text);
+      padding: 18px 10px;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: .2s;
+      min-height: 72px;
+    }
+
+    .villain-btn:hover {
+      border-color: #c68cff;
+      background: #7b2cff33;
+      box-shadow: 0 6px 20px #00000044;
+      transform: translateY(-1px);
+    }
+
+    .villain-hint {
+      border-radius: 10px;
+      background: #ffffff0c;
+      border: 1px solid #ffffff18;
+      padding: 10px;
+      color: #cfc4e8;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    @media (max-width: 480px) {
+      .interaction-actions,
+      .villain-actions {
+        grid-template-columns: 1fr;
+      }
+      .action-btn,
+      .villain-btn {
+        min-height: 52px;
+      }
+    }
+    .product-overlay {
+      position: absolute;
+      right: 14px;
+      top: 14px;
+      width: 120px;
+      height: 120px;
+      border-radius: 12px;
+      border: 2px solid #ffffff66;
+      background: #00000066;
+      display: none;
+      z-index: 6;
+      backdrop-filter: blur(2px);
+      overflow: hidden;
+    }
+    .product-overlay.show {
+      display: block;
+      animation: floatIn .35s ease;
+    }
+    .product-overlay.show.soft-appear,
+    .feedback.show.soft-appear {
+      animation: softRevealUi 0.45s ease both;
+    }
+    @keyframes softRevealUi {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .product-overlay img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .feedback {
+      position: absolute;
+      left: 14px;
+      top: 14px;
+      min-width: 180px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid #ffffff4a;
+      background: #0000008f;
+      display: none;
+      z-index: 6;
+      animation: pop .3s ease;
+    }
+    .feedback.show {
+      display: block;
+    }
+    .ad-popup {
+      position: absolute;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(540px, calc(100% - 28px));
+      border: 1px solid #4b5a73;
+      border-radius: 12px;
+      background: linear-gradient(120deg, #232d3f, #182233);
+      box-shadow: 0 10px 32px #00000055;
+      padding: 12px;
+      z-index: 7;
+      display: none;
+      grid-template-columns: 78px 1fr auto;
+      gap: 10px;
+      align-items: center;
+      animation: pop .28s ease;
+    }
+    .ad-popup.show {
+      display: grid;
+    }
+    .ad-popup img {
+      width: 78px;
+      height: 78px;
+      border-radius: 8px;
+      border: 1px solid #ffffff4a;
+      object-fit: cover;
+      background: #fff;
+    }
+    .ad-title {
+      font-size: 15px;
+      font-weight: 700;
+    }
+    .ad-sub {
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+    .ad-cta {
+      border: 0;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #07210f;
+      padding: 10px 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .benefit-popup {
+      position: absolute;
+      left: 50%;
+      bottom: 16px;
+      transform: translateX(-50%);
+      z-index: 8;
+      width: min(560px, calc(100% - 28px));
+      border: 1px solid #ffcf5a;
+      border-radius: 16px;
+      background: linear-gradient(135deg, #2a1738 0%, #4b1b2e 48%, #1b1328 100%);
+      box-shadow: 0 16px 42px #00000066;
+      padding: 14px;
+      display: none;
+      grid-template-columns: 1fr auto;
+      gap: 12px;
+      align-items: center;
+      animation: benefitIn .32s ease;
+    }
+
+    .benefit-popup.show {
+      display: grid;
+    }
+
+    .benefit-copy {
+      display: grid;
+      gap: 5px;
+    }
+
+    .benefit-title {
+      color: #fff;
+      font-size: 17px;
+      font-weight: 900;
+    }
+
+    .benefit-sub {
+      color: #ffe7a6;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .treasure-box {
+      border: 0;
+      border-radius: 14px;
+      min-width: 132px;
+      padding: 12px 14px;
+      background: linear-gradient(180deg, #ffd75d 0%, #ff9e1b 100%);
+      color: #7a2700;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 8px 22px #0000003d;
+      display: grid;
+      gap: 4px;
+      place-items: center;
+    }
+
+    .treasure-box .box-icon {
+      font-size: 34px;
+      line-height: 1;
+    }
+
+    .coupon-card {
+      border: 0;
+      border-radius: 14px;
+      min-width: 150px;
+      padding: 12px 14px;
+      background: #fff4e8;
+      color: #e1251b;
+      cursor: pointer;
+      font-weight: 900;
+      box-shadow: inset 0 0 0 2px #e1251b, 0 8px 22px #0000003d;
+      display: none;
+      text-align: center;
+    }
+
+    .coupon-card.show {
+      display: block;
+      animation: couponPop .28s ease;
+    }
+
+    .coupon-amount {
+      font-size: 30px;
+      line-height: 1;
+    }
+
+    .coupon-tip {
+      margin-top: 4px;
+      color: #7a2700;
+      font-size: 12px;
+    }
+
+    @keyframes benefitIn {
+      from { opacity: 0; transform: translate(-50%, 10px); }
+      to { opacity: 1; transform: translate(-50%, 0); }
+    }
+
+    @keyframes couponPop {
+      0% { transform: scale(.88); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .jd-page {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: none;
+      overflow-y: auto;
+      background: #f6f6f6;
+      color: #1f1f1f;
+    }
+    .jd-page.show {
+      display: block;
+      animation: jdPageIn 0.36s ease both;
+    }
+    @keyframes jdPageIn {
+      from { opacity: 0; transform: translateY(18px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .jd-topbar {
+      position: sticky;
+      top: 0;
+      z-index: 3;
+      height: 52px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 0 16px;
+      background: linear-gradient(90deg, #e1251b 0%, #ff4d3d 100%);
+      color: #fff;
+      box-shadow: 0 4px 18px #a100001f;
+    }
+    .jd-back {
+      width: 34px;
+      height: 34px;
+      border: 0;
+      border-radius: 50%;
+      background: #ffffff24;
+      color: #fff;
+      font-size: 22px;
+      cursor: pointer;
+    }
+    .jd-search {
+      flex: 1;
+      height: 34px;
+      border-radius: 999px;
+      background: #fff;
+      color: #999;
+      display: flex;
+      align-items: center;
+      padding: 0 14px;
+      font-size: 14px;
+    }
+    .jd-shop-name {
+      font-size: 13px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .jd-container {
+      width: min(1180px, 100%);
+      margin: 0 auto;
+      padding: 14px;
+      display: grid;
+      grid-template-columns: minmax(280px, 420px) 1fr;
+      gap: 14px;
+    }
+    .jd-panel {
+      background: #fff;
+      border-radius: 16px;
+      box-shadow: 0 8px 28px #0000000a;
+      overflow: hidden;
+    }
+    .jd-gallery {
+      padding: 18px;
+    }
+    .jd-product-art {
+      min-height: 390px;
+      border-radius: 18px;
+      background: radial-gradient(circle at 24% 18%, #fff7b8 0 10%, transparent 26%), linear-gradient(145deg, #f61f1f 0%, #ff8129 55%, #ffd24b 100%);
+      display: grid;
+      place-items: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .jd-product-art::before,
+    .jd-product-art::after {
+      content: "";
+      position: absolute;
+      border-radius: 50%;
+      background: #ffffff33;
+    }
+    .jd-product-art::before {
+      width: 220px;
+      height: 220px;
+      left: -80px;
+      bottom: -60px;
+    }
+    .jd-product-art::after {
+      width: 160px;
+      height: 160px;
+      right: -48px;
+      top: 30px;
+    }
+    .chips-pack {
+      width: min(250px, 72%);
+      aspect-ratio: 0.68;
+      border-radius: 28px 28px 42px 42px;
+      background: var(--pack-bg, linear-gradient(160deg, #c90012 0%, #f93828 48%, #ffb41f 100%));
+      box-shadow: 0 26px 58px #7a00005a;
+      border: 5px solid #fff4d7;
+      transform: rotate(-5deg);
+      display: grid;
+      align-content: center;
+      justify-items: center;
+      gap: 12px;
+      color: #fff;
+      text-align: center;
+      padding: 24px;
+      position: relative;
+      z-index: 1;
+    }
+    .chips-pack strong {
+      font-size: clamp(34px, 5vw, 56px);
+      line-height: 0.95;
+      text-shadow: 0 4px 0 #9a0000;
+    }
+    .chips-pack span {
+      border-radius: 999px;
+      background: #fff;
+      color: #d71920;
+      padding: 6px 14px;
+      font-weight: 900;
+    }
+    .chips-pack em {
+      font-style: normal;
+      font-weight: 800;
+      color: #fff7a6;
+    }
+    .jd-thumbs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .jd-thumb {
+      border: 2px solid #f0f0f0;
+      border-radius: 10px;
+      background: linear-gradient(145deg, #fff7de, #ffefe8);
+      min-height: 64px;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      color: #d71920;
+    }
+    .jd-thumb.active {
+      border-color: #e1251b;
+    }
+    .jd-detail {
+      padding: 18px;
+      display: grid;
+      gap: 14px;
+    }
+    .jd-ad-source {
+      width: fit-content;
+      border-radius: 999px;
+      background: #fff0ee;
+      color: #e1251b;
+      padding: 6px 10px;
+      font-size: 13px;
+      font-weight: 800;
+    }
+    .jd-title {
+      margin: 0;
+      font-size: clamp(22px, 3vw, 32px);
+      line-height: 1.22;
+      color: #111;
+    }
+    .jd-tags {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .jd-tag {
+      border-radius: 6px;
+      background: #fef1f0;
+      color: #e1251b;
+      padding: 4px 7px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .jd-price-box {
+      border-radius: 14px;
+      background: linear-gradient(90deg, #fff4f2, #fff9ef);
+      padding: 14px;
+      display: grid;
+      gap: 6px;
+    }
+    .jd-price-line {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .jd-price {
+      color: #e1251b;
+      font-size: clamp(34px, 5vw, 48px);
+      font-weight: 900;
+      letter-spacing: -0.04em;
+    }
+    .jd-price small {
+      font-size: 22px;
+      letter-spacing: 0;
+    }
+    .jd-origin {
+      color: #999;
+      text-decoration: line-through;
+    }
+    .jd-coupon {
+      width: fit-content;
+      border: 1px dashed #e1251b;
+      border-radius: 8px;
+      color: #e1251b;
+      background: #fff;
+      padding: 5px 8px;
+      font-weight: 800;
+    }
+    .jd-section {
+      display: grid;
+      grid-template-columns: 78px 1fr;
+      gap: 12px;
+      align-items: start;
+      font-size: 14px;
+    }
+    .jd-label {
+      color: #8a8a8a;
+    }
+    .jd-options {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .jd-option {
+      border: 1px solid #ddd;
+      border-radius: 999px;
+      padding: 7px 12px;
+      background: #fff;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .jd-option.active {
+      border-color: #e1251b;
+      color: #e1251b;
+      background: #fff6f5;
+    }
+    .jd-service-list {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      color: #666;
+    }
+    .jd-service-list span::before {
+      content: "✓";
+      color: #e1251b;
+      font-weight: 900;
+      margin-right: 4px;
+    }
+    .jd-actions {
+      position: sticky;
+      bottom: 0;
+      display: grid;
+      grid-template-columns: 1fr 1.2fr;
+      gap: 10px;
+      padding-top: 8px;
+      background: linear-gradient(#ffffff00, #fff 34%);
+    }
+    .jd-cart,
+    .jd-buy {
+      border: 0;
+      border-radius: 999px;
+      padding: 15px 18px;
+      color: #fff;
+      font-size: 17px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+    .jd-cart {
+      background: linear-gradient(90deg, #ff9d00, #ff6a00);
+    }
+    .jd-buy {
+      background: linear-gradient(90deg, #f2270c, #d71920);
+    }
+    .jd-recommend {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+    .jd-rec-card {
+      padding: 14px;
+      display: grid;
+      gap: 8px;
+    }
+    .jd-rec-title {
+      font-size: 16px;
+      font-weight: 900;
+    }
+    .jd-rec-copy {
+      color: #777;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    @media (max-width: 820px) {
+      .jd-container {
+        grid-template-columns: 1fr;
+      }
+      .jd-product-art {
+        min-height: 320px;
+      }
+      .jd-recommend {
+        grid-template-columns: 1fr;
+      }
+      .jd-shop-name {
+        display: none;
+      }
+    }
+    @media (max-width: 520px) {
+      .jd-container {
+        padding: 8px;
+      }
+      .jd-section {
+        grid-template-columns: 1fr;
+        gap: 6px;
+      }
+      .jd-actions {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+    .role-animate {
+      animation: bounce .9s ease 2;
+    }
+    @keyframes pop {
+      from { transform: translate(-50%, 8px); opacity: 0; }
+      to { transform: translate(-50%, 0); opacity: 1; }
+    }
+    @keyframes floatIn {
+      from { transform: translateY(-6px) scale(.96); opacity: 0; }
+      to { transform: translateY(0) scale(1); opacity: 1; }
+    }
+    @keyframes bounce {
+      0%, 100% { transform: scale(1); }
+      30% { transform: scale(1.12); }
+      60% { transform: scale(.96); }
+    }
+
+    @keyframes gridDrift {
+      from { background-position: 0 0, 0 0; }
+      to { background-position: 34px 34px, 34px 34px; }
+    }
+
+    @keyframes particleFloat {
+      from { transform: translate3d(-10px, 8px, 0); opacity: .55; }
+      to { transform: translate3d(14px, -12px, 0); opacity: .92; }
+    }
+
+    @media (max-width: 640px) {
+      .roles {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+      .role-select-card {
+        padding: 16px;
+      }
+      .role-photo {
+        height: clamp(170px, 28vh, 250px);
+      }
+      .card {
+        max-height: 92vh;
+      }
+      .benefit-popup {
+        grid-template-columns: 1fr;
+      }
+      .treasure-box,
+      .coupon-card {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <div class="title">视频互动广告 Demo</div>
+    <section class="stage">
+      <div id="playerWrap" class="player-wrap">
+        <video id="video" controls playsinline>
+          <source src="demosource/主视频.mov" type="video/quicktime" />
+          您的浏览器不支持视频播放。
+        </video>
+        <div id="roleOverlay" class="overlay">
+          <div class="card role-select-card">
+            <h2>选择你的互动角色</h2>
+            <div class="card-sub">锁定角色，进入专属互动广告剧情。</div>
+            <div class="roles">
+              <button type="button" class="role" data-role="范闲">
+                <div class="role-photo">
+                  <img src="demosource/fanxian.jpg" alt="范闲" width="400" height="533" />
+                </div>
+                <span class="role-name">范闲</span>
+              </button>
+              <button type="button" class="role" data-role="范思辙">
+                <div class="role-photo">
+                  <img src="demosource/fansizhe.jpg" alt="范思辙" width="400" height="533" />
+                </div>
+                <span class="role-name">范思辙</span>
+              </button>
+              <button type="button" class="role" data-role="林婉儿">
+                <div class="role-photo">
+                  <img src="demosource/linwaner.jpg" alt="林婉儿" width="400" height="533" />
+                </div>
+                <span class="role-name">林婉儿</span>
+              </button>
+              <button type="button" class="role" data-role="范若若">
+                <div class="role-photo">
+                  <img src="demosource/fanruoruo.jpg" alt="范若若" width="400" height="533" />
+                </div>
+                <span class="role-name">范若若</span>
+              </button>
+            </div>
+          </div>
+        </div>
+        <div id="interactionOverlay" class="overlay">
+          <div class="card card--interaction">
+            <h2>互动模式</h2>
+            <div class="card-sub" id="interactionSub">选择一种互动方式</div>
+            <div class="interaction-actions">
+              <button type="button" class="action-btn" data-action="drumstick">加鸡腿</button>
+              <button type="button" class="action-btn" data-action="microphone">唱首歌</button>
+              <button type="button" class="action-btn" data-action="snack">投喂薯片</button>
+            </div>
+          </div>
+        </div>
+        <div id="villainOverlay" class="overlay">
+          <div class="card card--interaction villain-card">
+            <h2>恶搞反派</h2>
+            <div class="card-sub">选择一种互动方式，让反派吃点苦头。</div>
+            <div class="villain-actions">
+              <button type="button" class="villain-btn" data-villain-action="old">变老</button>
+              <button type="button" class="villain-btn" data-villain-action="watermelon">扔西瓜</button>
+              <button type="button" class="villain-btn" data-villain-action="pig">变猪头</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="productOverlay" class="product-overlay">
+          <img id="productImage" alt="商品图" />
+        </div>
+        <div id="feedback" class="feedback"></div>
+        <div id="adPopup" class="ad-popup">
+          <img id="adImage" alt="广告商品图" />
+          <div>
+            <div class="ad-title" id="adTitle">商品标题</div>
+            <div class="ad-sub" id="adDesc">商品描述</div>
+          </div>
+          <button class="ad-cta">去京东购买</button>
+        </div>
+        <div id="benefitPopup" class="benefit-popup" aria-label="范闲福利宝箱">
+          <div class="benefit-copy">
+            <div class="benefit-title">范闲表示感谢，送上福利宝箱</div>
+            <div class="benefit-sub">内含薯片商品专属福利。点击宝箱领取优惠券。</div>
+          </div>
+          <button type="button" id="treasureBox" class="treasure-box">
+            <span class="box-icon">🎁</span>
+            <span>打开宝箱</span>
+          </button>
+          <button type="button" id="couponCard" class="coupon-card" aria-label="3 元薯片优惠券">
+            <div class="coupon-amount">¥3</div>
+            <div>薯片优惠券</div>
+            <div class="coupon-tip">点击去京东使用</div>
+          </button>
+        </div>
+      </div>
+      <div id="performanceLayout" class="performance-layout" aria-label="人物展示动作三栏播放区">
+        <aside class="side-panel danmaku-panel">
+          <div class="side-panel-title">实时弹幕</div>
+          <div id="danmakuStream" class="danmaku-stream"></div>
+        </aside>
+        <section id="performanceVideoShell" class="performance-video-shell" aria-label="视频播放区"></section>
+        <aside id="emotionPanel" class="side-panel emotion-panel" data-state="calm">
+          <div class="side-panel-title">AI 情绪感知</div>
+          <div class="emotion-body">
+            <div id="emotionCharacter" class="emotion-character">当前情绪：范闲</div>
+            <div class="emotion-meter" aria-label="情绪进度条">
+              <div id="emotionFill" class="emotion-fill"></div>
+            </div>
+            <div id="emotionValue" class="emotion-value">0%</div>
+            <div id="emotionDesc" class="emotion-desc">冷静观察中，互动反馈正在采集。</div>
+          </div>
+        </aside>
+      </div>
+      <div class="status">
+        <span class="chip" id="flowStatus">状态：视频播放中，等待 5 秒触发广告</span>
+        <span class="chip" id="roleStatus">角色：未选择</span>
+      </div>
+    </section>
+  </main>
+  <section id="jdProductPage" class="jd-page" aria-label="京东商品详情页">
+    <header class="jd-topbar">
+      <button type="button" id="jdBack" class="jd-back" aria-label="返回视频">‹</button>
+      <div class="jd-search" id="jdSearch">搜索京东好物：薯片 / 麦克风 / 鸡腿</div>
+      <div class="jd-shop-name">JD 京东超市</div>
+    </header>
+    <div class="jd-container">
+      <section class="jd-panel jd-gallery">
+        <div class="jd-product-art" id="jdProductArt" aria-label="商品主图">
+          <div class="chips-pack" id="jdPack">
+            <span id="jdPackBadge">京东广告同款</span>
+            <strong id="jdPackTitle">咔滋<br />薯片</strong>
+            <em id="jdPackSub">黄瓜味 · 番茄味 · 原味</em>
+          </div>
+        </div>
+        <div class="jd-thumbs" aria-label="商品缩略图">
+          <div class="jd-thumb active" id="jdThumb1">主图</div>
+          <div class="jd-thumb" id="jdThumb2">口味</div>
+          <div class="jd-thumb" id="jdThumb3">组合</div>
+          <div class="jd-thumb" id="jdThumb4">场景</div>
+        </div>
+      </section>
+      <section class="jd-panel jd-detail">
+        <div class="jd-ad-source" id="jdSource">来自视频广告跳转 · 追剧专享价</div>
+        <h1 class="jd-title" id="jdTitle">咔滋脆切薯片 6 包组合装 休闲膨化食品 宅家追剧零食小吃</h1>
+        <div class="jd-tags" id="jdTags">
+          <span class="jd-tag">京东自营</span>
+          <span class="jd-tag">满 99 减 20</span>
+          <span class="jd-tag">广告同款</span>
+          <span class="jd-tag">次日达</span>
+        </div>
+        <div class="jd-price-box">
+          <div class="jd-price-line">
+            <div class="jd-price" id="jdPrice"><small>¥</small>19.90</div>
+            <div class="jd-origin" id="jdOrigin">¥29.90</div>
+          </div>
+          <div class="jd-coupon" id="jdCoupon">领取 ¥5 视频广告专属券</div>
+        </div>
+        <div class="jd-section">
+          <div class="jd-label" id="jdOptionLabel">选择口味</div>
+          <div class="jd-options" id="jdOptions"></div>
+        </div>
+        <div class="jd-section">
+          <div class="jd-label">配送</div>
+          <div id="jdDelivery">北京朝阳区 · 京东物流 · 预计明日 18:00 前送达</div>
+        </div>
+        <div class="jd-section">
+          <div class="jd-label">服务</div>
+          <div class="jd-service-list" id="jdServices">
+            <span>自营品质</span>
+            <span>破损包退</span>
+            <span>极速退款</span>
+            <span>7 天价保</span>
+          </div>
+        </div>
+        <div class="jd-actions">
+          <button type="button" class="jd-cart">加入购物车</button>
+          <button type="button" class="jd-buy">立即购买</button>
+        </div>
+      </section>
+      <section class="jd-panel jd-rec-card jd-recommend">
+        <div>
+          <div class="jd-rec-title" id="jdReasonTitle">为什么从视频广告来？</div>
+          <div class="jd-rec-copy" id="jdReasonCopy">用户在视频互动中选择对应动作后，广告卡片推荐相关商品，点击即可进入京东商品页。</div>
+        </div>
+        <div>
+          <div class="jd-rec-title">适合场景</div>
+          <div class="jd-rec-copy" id="jdSceneCopy">追剧、游戏、办公室下午茶、朋友聚会。</div>
+        </div>
+        <div>
+          <div class="jd-rec-title">广告链路</div>
+          <div class="jd-rec-copy" id="jdFlowCopy">视频暂停互动 → 角色反馈 → 商品浮层 → 京东详情页 → 下单转化。</div>
+        </div>
+      </section>
+    </div>
+  </section>
+  <script>
+    const video = document.getElementById("video");
+    const stage = document.querySelector(".stage");
+    const playerWrap = document.getElementById("playerWrap");
+    const performanceVideoShell = document.getElementById("performanceVideoShell");
+    const danmakuStream = document.getElementById("danmakuStream");
+    const emotionPanel = document.getElementById("emotionPanel");
+    const emotionCharacter = document.getElementById("emotionCharacter");
+    const emotionFill = document.getElementById("emotionFill");
+    const emotionValue = document.getElementById("emotionValue");
+    const emotionDesc = document.getElementById("emotionDesc");
+    const roleOverlay = document.getElementById("roleOverlay");
+    const interactionOverlay = document.getElementById("interactionOverlay");
+    const interactionSub = document.getElementById("interactionSub");
+    const roles = document.querySelectorAll(".role");
+    const actionButtons = document.querySelectorAll(".action-btn");
+    const villainOverlay = document.getElementById("villainOverlay");
+    const villainButtons = document.querySelectorAll(".villain-btn");
+    const flowStatus = document.getElementById("flowStatus");
+    const roleStatus = document.getElementById("roleStatus");
+    const productOverlay = document.getElementById("productOverlay");
+    const productImage = document.getElementById("productImage");
+    const feedback = document.getElementById("feedback");
+    const adPopup = document.getElementById("adPopup");
+    const adImage = document.getElementById("adImage");
+    const adTitle = document.getElementById("adTitle");
+    const adDesc = document.getElementById("adDesc");
+    const adCta = document.querySelector(".ad-cta");
+    const benefitPopup = document.getElementById("benefitPopup");
+    const treasureBox = document.getElementById("treasureBox");
+    const couponCard = document.getElementById("couponCard");
+    const jdProductPage = document.getElementById("jdProductPage");
+    const jdBack = document.getElementById("jdBack");
+    const jdSearch = document.getElementById("jdSearch");
+    const jdProductArt = document.getElementById("jdProductArt");
+    const jdPack = document.getElementById("jdPack");
+    const jdPackBadge = document.getElementById("jdPackBadge");
+    const jdPackTitle = document.getElementById("jdPackTitle");
+    const jdPackSub = document.getElementById("jdPackSub");
+    const jdTitle = document.getElementById("jdTitle");
+    const jdTags = document.getElementById("jdTags");
+    const jdPrice = document.getElementById("jdPrice");
+    const jdOrigin = document.getElementById("jdOrigin");
+    const jdCoupon = document.getElementById("jdCoupon");
+    const jdOptionLabel = document.getElementById("jdOptionLabel");
+    const jdOptions = document.getElementById("jdOptions");
+    const jdDelivery = document.getElementById("jdDelivery");
+    const jdServices = document.getElementById("jdServices");
+    const jdSource = document.getElementById("jdSource");
+    const jdReasonTitle = document.getElementById("jdReasonTitle");
+    const jdReasonCopy = document.getElementById("jdReasonCopy");
+    const jdSceneCopy = document.getElementById("jdSceneCopy");
+    const jdFlowCopy = document.getElementById("jdFlowCopy");
+    let adTriggered = false;
+    let selectedRole = null;
+    let adTimer = null;
+    let currentProductKey = "snack";
+    let secondAdStarted = false;
+    let secondAdTriggered = false;
+    let mainVideo2StartTimer = null;
+    let activeVideoStage = "main1";
+    let danmakuTimer = null;
+    let emotionTimer = null;
+    let emotionScore = 0;
+    /** 素材均在桌面 demosource 文件夹；本文件在桌面打开时用此前缀 */
+    const MEDIA_DIR = "demosource";
+    /** 主剧情视频（加鸡腿动画结束后恢复） */
+    const MAIN_VIDEO_URL =
+      (video.querySelector("source")?.getAttribute("src") || "").trim() ||
+      "demosource/主视频.mov";
+    const MAIN_VIDEO_2_URL = `${MEDIA_DIR}/主视频2.mov`;
+    const VILLAIN_ACTION_CLIPS = {
+      old: `${MEDIA_DIR}/反派-变老.mp4`,
+      watermelon: `${MEDIA_DIR}/反派-扔西瓜.mp4`,
+      pig: `${MEDIA_DIR}/反派-变猪头.mp4`,
+    };
+    /** 角色与互动卡片对应的视频命名：<角色缩写><互动后缀>.mp4 */
+    const ROLE_FILE_STEM = {
+      范闲: "fx",
+      范思辙: "fsz",
+      林婉儿: "lwr",
+      范若若: "frr",
+    };
+    const ACTION_FILE_SUFFIX = {
+      drumstick: "鸡腿",
+      microphone: "唱歌",
+      snack: "零食",
+    };
+    function interactionVideoSrc(roleName, actionName) {
+      if (!roleName || !actionName) return "";
+      const roleStem = ROLE_FILE_STEM[roleName];
+      const actionSuffix = ACTION_FILE_SUFFIX[actionName];
+      if (!roleStem || !actionSuffix) return "";
+      const stem = `${roleStem}${actionSuffix}`;
+      const prefix = MEDIA_DIR ? `${MEDIA_DIR}/` : "";
+      return `${prefix}${stem}.mp4`;
+    }
+    function thankVideoSrc(roleName) {
+      const roleStem = ROLE_FILE_STEM[roleName];
+      if (!roleStem) return "";
+      const prefix = MEDIA_DIR ? `${MEDIA_DIR}/` : "";
+      return `${prefix}${roleStem}感谢.mp4`;
+    }
+    /** 互动片结束后衔接感谢片：感谢起来后渐入商品，感谢播完再回到正片 */
+    function playThankBridge(btn, product) {
+      const thankSrc = thankVideoSrc(selectedRole);
+      if (!thankSrc) {
+        video.style.opacity = "";
+        restoreMainVideoPausedAtInteraction();
+        showProductFlow(btn, product);
+        return;
+      }
+      video.style.opacity = "0";
+      ensurePerformanceMode(selectedRole);
+      let revealFallbackTimer = 0;
+      setTimeout(() => {
+        video.src = thankSrc;
+        video.load();
+        let productShown = false;
+        const revealProduct = () => {
+          if (revealFallbackTimer) {
+            clearTimeout(revealFallbackTimer);
+            revealFallbackTimer = 0;
+          }
+          if (productShown) return;
+          productShown = true;
+          showProductFlow(btn, product, { duringThanks: true });
+        };
+        revealFallbackTimer = setTimeout(revealProduct, 360);
+        video.addEventListener("playing", revealProduct, { once: true });
+        let thankFinished = false;
+        const onThankEnded = () => {
+          if (thankFinished) return;
+          thankFinished = true;
+          video.removeEventListener("ended", onThankEnded);
+          video.removeEventListener("error", onThankEnded);
+          revealProduct();
+          video.style.opacity = "0";
+          setTimeout(() => {
+            stopPerformanceMode();
+            restoreMainVideoPausedAtInteraction();
+            video.addEventListener(
+              "loadeddata",
+              () => {
+                requestAnimationFrame(() => {
+                  video.style.opacity = "1";
+                });
+              },
+              { once: true },
+            );
+          }, 110);
+        };
+        video.addEventListener("ended", onThankEnded);
+        video.addEventListener("error", onThankEnded);
+        video.addEventListener(
+          "loadeddata",
+          () => {
+            requestAnimationFrame(() => {
+              video.style.opacity = "1";
+              video.play().catch(() => onThankEnded());
+            });
+          },
+          { once: true },
+        );
+      }, 72);
+    }
+    const productMap = {
+      drumstick: {
+        pageKey: "drumstick",
+        label: "京东鲜熟鸡腿 8 只装",
+        desc: "互动加鸡腿同款，开袋即食，肉香满满",
+        source: "来自视频广告跳转 · 加鸡腿专享价",
+        search: "搜索京东好物：鸡腿 / 熟食 / 夜宵加餐",
+        title: "京东鲜熟鸡腿 8 只装 卤香鸡腿即食肉类熟食 夜宵加餐追剧搭子",
+        price: "39.90",
+        origin: "¥59.90",
+        coupon: "领取 ¥10 加鸡腿专属券",
+        optionLabel: "选择规格",
+        options: ["卤香 8 只", "香辣 8 只", "奥尔良 6 只", "混合 10 只"],
+        tags: ["京东自营", "冷链配送", "高蛋白", "广告同款"],
+        services: ["自营品质", "冷链保鲜", "坏单包退", "极速退款"],
+        delivery: "北京朝阳区 · 京东冷链 · 预计明日 12:00 前送达",
+        packBadge: "加鸡腿同款",
+        packTitle: "卤香<br />鸡腿",
+        packSub: "肉香爆汁 · 开袋即食",
+        packBg: "linear-gradient(160deg, #7b2d13 0%, #c65a20 48%, #ffb45d 100%)",
+        artBg: "radial-gradient(circle at 24% 18%, #ffe0a6 0 10%, transparent 26%), linear-gradient(145deg, #9b3518 0%, #d26924 55%, #ffd08a 100%)",
+        thumbs: ["主图", "口味", "加热", "夜宵"],
+        reasonTitle: "为什么推荐鸡腿？",
+        reasonCopy: "用户在视频互动中选择“加鸡腿”后，广告卡片顺势推荐即食鸡腿，强化剧情奖励感。",
+        sceneCopy: "适合追剧夜宵、健身加餐、办公室补给、露营便携熟食。",
+        svg: `<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'>
+                <rect width='100%' height='100%' rx='22' fill='#fff4e0'/>
+                <ellipse cx='112' cy='90' rx='54' ry='42' fill='#c65a20'/>
+                <rect x='96' y='116' width='34' height='62' rx='17' fill='#f4d1a3'/>
+                <circle cx='113' cy='178' r='18' fill='#ffe0bb'/>
+                <text x='50%' y='35' dominant-baseline='middle' text-anchor='middle' font-size='22' fill='#8a2a00'>加鸡腿同款</text>
+                <text x='50%' y='200' dominant-baseline='middle' text-anchor='middle' font-size='20' fill='#8a2a00'>卤香鸡腿</text>
+              </svg>`,
+        feedback: "鸡腿已加，京东即食鸡腿已推荐"
+      },
+      microphone: {
+        pageKey: "microphone",
+        label: "K 歌直播麦克风 Pro",
+        desc: "唱首歌互动同款，一键降噪，手机电脑通用",
+        source: "来自视频广告跳转 · K 歌装备专享价",
+        search: "搜索京东好物：麦克风 / K 歌 / 直播设备",
+        title: "K 歌直播麦克风 Pro 电容麦 手机电脑通用 一键降噪声卡套装",
+        price: "129.00",
+        origin: "¥199.00",
+        coupon: "领取 ¥30 K 歌装备券",
+        optionLabel: "选择颜色",
+        options: ["曜石黑", "星光银", "樱花粉", "套装版"],
+        tags: ["京东自营", "一键降噪", "直播收音", "广告同款"],
+        services: ["自营品质", "一年质保", "7 天无理由", "极速退款"],
+        delivery: "北京朝阳区 · 京东物流 · 预计明日 18:00 前送达",
+        packBadge: "唱歌同款",
+        packTitle: "K歌<br />麦克风",
+        packSub: "降噪收音 · 直播清唱",
+        packBg: "linear-gradient(160deg, #1f2a44 0%, #6b74ff 48%, #b7e7ff 100%)",
+        artBg: "radial-gradient(circle at 24% 18%, #cde9ff 0 10%, transparent 26%), linear-gradient(145deg, #18243f 0%, #5562df 55%, #c9efff 100%)",
+        thumbs: ["主图", "颜色", "接口", "场景"],
+        reasonTitle: "为什么推荐麦克风？",
+        reasonCopy: "用户在视频互动中选择“唱首歌”后，广告卡片推荐 K 歌麦克风，承接娱乐互动场景。",
+        sceneCopy: "适合家庭 K 歌、直播收音、短视频配音、游戏开黑语音。",
+        svg: `<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'>
+                <rect width='100%' height='100%' rx='22' fill='#eef5ff'/>
+                <rect x='82' y='32' width='56' height='92' rx='28' fill='#5364e8'/>
+                <rect x='101' y='124' width='18' height='42' rx='9' fill='#1f2a44'/>
+                <rect x='70' y='166' width='80' height='16' rx='8' fill='#1f2a44'/>
+                <text x='50%' y='202' dominant-baseline='middle' text-anchor='middle' font-size='20' fill='#2f4a7f'>K歌麦克风</text>
+              </svg>`,
+        feedback: "气氛拉满，K 歌麦克风已推荐"
+      },
+      snack: {
+        pageKey: "snack",
+        label: "咔滋脆切薯片 6 包混合装",
+        desc: "视频广告同款，薯片追剧零食专享券可用",
+        source: "来自视频广告跳转 · 追剧专享价",
+        search: "搜索京东好物：薯片 / 追剧零食 / 休闲食品",
+        title: "咔滋脆切薯片 6 包组合装 休闲膨化食品 宅家追剧零食小吃",
+        price: "19.90",
+        origin: "¥29.90",
+        coupon: "领取 ¥5 视频广告专属券",
+        optionLabel: "选择口味",
+        options: ["混合 6 包", "黄瓜味", "番茄味", "烧烤味"],
+        tags: ["京东自营", "满 99 减 20", "广告同款", "次日达"],
+        services: ["自营品质", "破损包退", "极速退款", "7 天价保"],
+        delivery: "北京朝阳区 · 京东物流 · 预计明日 18:00 前送达",
+        packBadge: "京东广告同款",
+        packTitle: "咔滋<br />薯片",
+        packSub: "黄瓜味 · 番茄味 · 原味",
+        packBg: "linear-gradient(160deg, #c90012 0%, #f93828 48%, #ffb41f 100%)",
+        artBg: "radial-gradient(circle at 24% 18%, #fff7b8 0 10%, transparent 26%), linear-gradient(145deg, #f61f1f 0%, #ff8129 55%, #ffd24b 100%)",
+        thumbs: ["主图", "口味", "组合", "场景"],
+        reasonTitle: "为什么推荐薯片？",
+        reasonCopy: "用户在视频互动中选择“投喂薯片”后，广告卡片推荐追剧薯片，点击即可进入京东商品页。",
+        sceneCopy: "适合追剧、游戏、办公室下午茶、朋友聚会，一袋开吃咔滋停不下来。",
+        svg: `<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'>
+                <rect width='100%' height='100%' rx='22' fill='#fff3df'/>
+                <rect x='44' y='22' width='132' height='166' rx='22' fill='#e1251b'/>
+                <circle cx='77' cy='72' r='18' fill='#ffd34d'/>
+                <circle cx='112' cy='96' r='22' fill='#ffcf60'/>
+                <circle cx='141' cy='67' r='16' fill='#ffe18b'/>
+                <text x='50%' y='66%' dominant-baseline='middle' text-anchor='middle' font-size='36' fill='#fff'>薯片</text>
+                <text x='50%' y='82%' dominant-baseline='middle' text-anchor='middle' font-size='18' fill='#fff7a6'>追剧同款</text>
+              </svg>`,
+        feedback: "投喂成功，广告同款薯片已推荐"
+      }
+    };
+    function svgToDataUrl(svg) {
+      return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
+    }
+    const DANMAKU_TEXTS = [
+      "好帅！", "冲啊！", "庆余年真好看", "这个互动绝了", "角色动起来了", "名场面来了", "太有代入感了", "前方高能", "我也要投喂", "这广告不想跳过"
+    ];
+
+    function spawnDanmaku() {
+      if (!danmakuStream) return;
+      const item = document.createElement("span");
+      item.className = "danmaku-item";
+      item.textContent = DANMAKU_TEXTS[Math.floor(Math.random() * DANMAKU_TEXTS.length)];
+      item.style.left = `${8 + Math.random() * 18}px`;
+      item.style.animationDuration = `${3.8 + Math.random() * 2.2}s`;
+      item.style.opacity = String(0.72 + Math.random() * 0.28);
+      danmakuStream.appendChild(item);
+      item.addEventListener("animationend", () => item.remove(), { once: true });
+      while (danmakuStream.children.length > 28) {
+        danmakuStream.firstElementChild?.remove();
+      }
+    }
+
+    function updateEmotion(score) {
+      emotionScore = Math.max(0, Math.min(100, score));
+      emotionFill.style.width = `${emotionScore}%`;
+      emotionValue.textContent = `${emotionScore}%`;
+      if (emotionScore < 40) {
+        emotionPanel.dataset.state = "calm";
+        emotionDesc.textContent = "冷静：角色正在观察互动反馈。";
+      } else if (emotionScore < 70) {
+        emotionPanel.dataset.state = "active";
+        emotionDesc.textContent = "活跃：弹幕热度升高，角色情绪明显增强。";
+      } else {
+        emotionPanel.dataset.state = "burst";
+        emotionDesc.textContent = "爆发：互动能量拉满，角色进入高燃状态。";
+      }
+    }
+
+    function startPerformanceMode(roleName) {
+      stage.classList.add("performance-mode");
+      if (playerWrap.parentElement !== performanceVideoShell) {
+        performanceVideoShell.appendChild(playerWrap);
+      }
+      emotionCharacter.textContent = `当前情绪：${roleName || "范闲"}`;
+      updateEmotion(0);
+      clearInterval(danmakuTimer);
+      clearInterval(emotionTimer);
+      danmakuTimer = setInterval(spawnDanmaku, 420);
+      emotionTimer = setInterval(() => updateEmotion(emotionScore + 4 + Math.floor(Math.random() * 5)), 420);
+      for (let i = 0; i < 8; i += 1) {
+        setTimeout(spawnDanmaku, i * 120);
+      }
+    }
+
+    function ensurePerformanceMode(roleName) {
+      if (stage.classList.contains("performance-mode")) {
+        emotionCharacter.textContent = `当前情绪：${roleName || selectedRole || "范闲"}`;
+        return;
+      }
+      startPerformanceMode(roleName || selectedRole || "范闲");
+    }
+
+    function stopPerformanceMode() {
+      clearInterval(danmakuTimer);
+      clearInterval(emotionTimer);
+      danmakuTimer = null;
+      emotionTimer = null;
+      danmakuStream.innerHTML = "";
+      if (playerWrap.parentElement !== stage) {
+        stage.insertBefore(playerWrap, document.getElementById("performanceLayout"));
+      }
+      stage.classList.remove("performance-mode");
+    }
+
+    function renderJdProductPage(product) {
+      jdProductPage.setAttribute("aria-label", `京东${product.label}商品详情页`);
+      jdSearch.textContent = product.search;
+      jdSource.textContent = product.source;
+      jdProductArt.style.background = product.artBg;
+      jdPack.style.setProperty("--pack-bg", product.packBg);
+      jdPackBadge.textContent = product.packBadge;
+      jdPackTitle.innerHTML = product.packTitle;
+      jdPackSub.textContent = product.packSub;
+      jdTitle.textContent = product.title;
+      jdTags.innerHTML = product.tags.map((tag) => `<span class="jd-tag">${tag}</span>`).join("");
+      jdPrice.innerHTML = `<small>¥</small>${product.price}`;
+      jdOrigin.textContent = product.origin;
+      jdCoupon.textContent = product.coupon;
+      jdOptionLabel.textContent = product.optionLabel;
+      jdOptions.innerHTML = product.options
+        .map((option, index) => `<button type="button" class="jd-option${index === 0 ? " active" : ""}">${option}</button>`)
+        .join("");
+      jdDelivery.textContent = product.delivery;
+      jdServices.innerHTML = product.services.map((service) => `<span>${service}</span>`).join("");
+      ["jdThumb1", "jdThumb2", "jdThumb3", "jdThumb4"].forEach((id, index) => {
+        const thumb = document.getElementById(id);
+        thumb.textContent = product.thumbs[index] || `图${index + 1}`;
+        thumb.classList.toggle("active", index === 0);
+      });
+      jdReasonTitle.textContent = product.reasonTitle;
+      jdReasonCopy.textContent = product.reasonCopy;
+      jdSceneCopy.textContent = product.sceneCopy;
+      jdFlowCopy.textContent = `视频暂停互动 → ${product.label}广告卡片 → 京东详情页 → 下单转化。`;
+      bindJdOptions();
+    }
+
+    function bindJdOptions() {
+      document.querySelectorAll(".jd-option").forEach((option) => {
+        option.addEventListener("click", () => {
+          document.querySelectorAll(".jd-option").forEach((item) => item.classList.remove("active"));
+          option.classList.add("active");
+        });
+      });
+    }
+
+    function openJdProductPage() {
+      const product = productMap[currentProductKey] || productMap.snack;
+      renderJdProductPage(product);
+      jdProductPage.classList.add("show");
+      document.body.style.overflow = "hidden";
+      flowStatus.textContent = `状态：已从视频广告跳转到京东${product.label}商品页`;
+    }
+    function closeJdProductPage() {
+      jdProductPage.classList.remove("show");
+      document.body.style.overflow = "";
+      flowStatus.textContent = "状态：已返回视频互动广告页，可继续查看广告卡片";
+      if (!secondAdStarted && adPopup.classList.contains("show")) {
+        startMainVideo2();
+      }
+    }
+    adCta.addEventListener("click", openJdProductPage);
+    jdBack.addEventListener("click", closeJdProductPage);
+    renderJdProductPage(productMap.snack);
+
+    function clearMainVideo2Timer() {
+      if (mainVideo2StartTimer) {
+        clearTimeout(mainVideo2StartTimer);
+        mainVideo2StartTimer = null;
+      }
+    }
+
+    function scheduleMainVideo2AfterAd() {
+      if (secondAdStarted) return;
+      clearMainVideo2Timer();
+      mainVideo2StartTimer = setTimeout(() => {
+        if (jdProductPage.classList.contains("show")) return;
+        startMainVideo2();
+      }, 5000);
+    }
+
+    function startMainVideo2() {
+      if (secondAdStarted) return;
+      secondAdStarted = true;
+      secondAdTriggered = false;
+      activeVideoStage = "main2";
+      clearMainVideo2Timer();
+      roleOverlay.classList.remove("show");
+      interactionOverlay.classList.remove("show");
+      villainOverlay.classList.remove("show");
+      productOverlay.classList.remove("show");
+      feedback.classList.remove("show");
+      adPopup.classList.remove("show");
+      benefitPopup.classList.remove("show");
+      video.style.opacity = "0";
+      setTimeout(() => {
+        video.src = MAIN_VIDEO_2_URL;
+        video.load();
+        video.addEventListener(
+          "loadeddata",
+          () => {
+            video.currentTime = 0;
+            video.style.opacity = "1";
+            video.play().catch(() => {
+              flowStatus.textContent = "状态：主视频 2 已就绪，请点击播放，约 5 秒后触发恶搞反派互动";
+            });
+          },
+          { once: true },
+        );
+      }, 160);
+      flowStatus.textContent = "状态：广告展示结束，正在播放主视频 2，约 5 秒后触发第二段互动广告";
+    }
+
+    function showVillainAdOverlay() {
+      if (secondAdTriggered) return;
+      secondAdTriggered = true;
+      video.pause();
+      villainOverlay.classList.add("show");
+      flowStatus.textContent = "状态：第二段互动广告已触发，请选择恶搞反派方式";
+    }
+
+    function showBenefitTreasure() {
+      currentProductKey = "snack";
+      renderJdProductPage(productMap.snack);
+      productOverlay.classList.remove("show");
+      adPopup.classList.remove("show");
+      benefitPopup.classList.add("show");
+      treasureBox.style.display = "grid";
+      couponCard.classList.remove("show");
+      flowStatus.textContent = "状态：范闲送上福利宝箱，点击宝箱领取薯片优惠券";
+    }
+
+    function restoreMainVideo2AfterVillain() {
+      activeVideoStage = "main2-finished";
+      video.style.opacity = "0";
+      setTimeout(() => {
+        video.src = MAIN_VIDEO_2_URL;
+        video.load();
+        video.addEventListener(
+          "loadeddata",
+          () => {
+            video.currentTime = 5;
+            video.style.opacity = "1";
+            video.play().catch(() => {
+              flowStatus.textContent = "状态：恶搞反派互动已完成，范闲送上福利宝箱";
+            });
+            setTimeout(showBenefitTreasure, 420);
+          },
+          { once: true },
+        );
+      }, 140);
+    }
+
+    function showAdTriggerOverlay() {
+      if (adTriggered) return;
+      adTriggered = true;
+      roles.forEach((item) => item.classList.remove("selected"));
+      document.querySelector(".roles")?.classList.remove("has-selection");
+      video.pause();
+      roleOverlay.classList.add("show");
+      flowStatus.textContent = "状态：已暂停，等待用户选择角色";
+    }
+    video.addEventListener("timeupdate", () => {
+      if (activeVideoStage === "main1" && video.currentTime >= 5 && !adTriggered) {
+        showAdTriggerOverlay();
+      }
+      if (activeVideoStage === "main2" && video.currentTime >= 5 && !secondAdTriggered) {
+        showVillainAdOverlay();
+      }
+    });
+    roles.forEach((roleBtn) => {
+      roleBtn.addEventListener("click", () => {
+        selectedRole = roleBtn.dataset.role;
+        roles.forEach((item) => item.classList.remove("selected"));
+        roleBtn.classList.add("selected");
+        roleBtn.parentElement?.classList.add("has-selection");
+        flowStatus.textContent = `状态：已锁定角色「${selectedRole}」，正在进入互动模式…`;
+
+        setTimeout(() => {
+          roleOverlay.classList.remove("show");
+          interactionSub.textContent = `已为「${selectedRole}」开启互动，请选择一种方式`;
+          interactionOverlay.classList.add("show");
+          flowStatus.textContent = "状态：已进入互动模式，请点击屏幕中央的互动按钮";
+          roleStatus.textContent = `角色：${selectedRole}`;
+        }, 520);
+
+        const photo = roleBtn.querySelector(".role-photo");
+        if (photo) {
+          photo.classList.add("role-animate");
+          setTimeout(() => photo.classList.remove("role-animate"), 1800);
+        }
+      });
+    });
+    function showProductFlow(btn, product, opts = {}) {
+      const duringThanks = Boolean(opts.duringThanks);
+      productOverlay.classList.remove("soft-appear");
+      feedback.classList.remove("soft-appear");
+      productImage.src = svgToDataUrl(product.svg);
+      productOverlay.classList.add("show");
+      if (duringThanks) productOverlay.classList.add("soft-appear");
+      feedback.textContent = `${selectedRole}：${product.feedback}`;
+      feedback.classList.add("show");
+      if (duringThanks) feedback.classList.add("soft-appear");
+      flowStatus.textContent = duringThanks
+        ? `状态：观看感谢中 · 推荐商品已浮出 · 感谢结束后回到正片`
+        : `状态：互动已触发（${btn.textContent}），3 秒后展示广告卡片，卡片展示后停留 5 秒`;
+      if (adTimer) clearTimeout(adTimer);
+      currentProductKey = product.pageKey || "snack";
+      adTimer = setTimeout(() => {
+        adImage.src = svgToDataUrl(product.svg);
+        adTitle.textContent = product.label;
+        adDesc.textContent = product.desc;
+        adPopup.classList.add("show");
+        scheduleMainVideo2AfterAd();
+      }, 3000);
+    }
+    function restoreMainVideoPausedAtInteraction() {
+      video.src = MAIN_VIDEO_URL;
+      video.load();
+      video.pause();
+      video.currentTime = 5;
+    }
+    actionButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (!selectedRole) return;
+        const action = btn.dataset.action;
+        const product = productMap[action];
+        interactionOverlay.classList.remove("show");
+        const clip = interactionVideoSrc(selectedRole, action);
+        if (!clip) {
+          showProductFlow(btn, product);
+          return;
+        }
+        startPerformanceMode(selectedRole);
+        video.style.opacity = "1";
+        flowStatus.textContent = `状态：正在播放${btn.textContent}展示动画…`;
+        productOverlay.classList.remove("show");
+        feedback.classList.remove("show");
+        adPopup.classList.remove("show");
+        if (adTimer) {
+          clearTimeout(adTimer);
+          adTimer = null;
+        }
+        let settled = false;
+        const finishInteractionPlayback = () => {
+          if (settled) return;
+          settled = true;
+          video.removeEventListener("ended", finishInteractionPlayback);
+          video.removeEventListener("error", abortInteractionPlayback);
+          playThankBridge(btn, product);
+        };
+        const abortInteractionPlayback = () => {
+          if (settled) return;
+          settled = true;
+          video.removeEventListener("ended", finishInteractionPlayback);
+          video.removeEventListener("error", abortInteractionPlayback);
+          stopPerformanceMode();
+          video.style.opacity = "1";
+          restoreMainVideoPausedAtInteraction();
+          showProductFlow(btn, product);
+        };
+        video.addEventListener("ended", finishInteractionPlayback);
+        video.addEventListener("error", abortInteractionPlayback);
+        video.src = clip;
+        video.load();
+        video.play().catch(() => abortInteractionPlayback());
+      });
+    });
+
+    treasureBox.addEventListener("click", () => {
+      treasureBox.style.display = "none";
+      couponCard.classList.add("show");
+      flowStatus.textContent = "状态：已获得 3 元薯片优惠券，点击优惠券跳转京东商品详情页";
+    });
+
+    couponCard.addEventListener("click", () => {
+      benefitPopup.classList.remove("show");
+      currentProductKey = "snack";
+      renderJdProductPage(productMap.snack);
+      jdCoupon.textContent = "已领取 ¥3 福利宝箱优惠券";
+      openJdProductPage();
+    });
+
+    villainButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const action = btn.dataset.villainAction;
+        const clip = VILLAIN_ACTION_CLIPS[action];
+        if (!clip) return;
+        villainOverlay.classList.remove("show");
+        productOverlay.classList.remove("show");
+        feedback.classList.remove("show");
+        adPopup.classList.remove("show");
+        benefitPopup.classList.remove("show");
+        activeVideoStage = "villain-clip";
+        video.style.opacity = "1";
+        flowStatus.textContent = `状态：正在播放恶搞反派互动动画：${btn.textContent}`;
+        let settled = false;
+        const finishVillainClip = () => {
+          if (settled) return;
+          settled = true;
+          video.removeEventListener("ended", finishVillainClip);
+          video.removeEventListener("error", abortVillainClip);
+          feedback.textContent = `恶搞成功：${btn.textContent}！范闲送上福利宝箱`;
+          feedback.classList.add("show");
+          restoreMainVideo2AfterVillain();
+        };
+        const abortVillainClip = () => {
+          if (settled) return;
+          settled = true;
+          video.removeEventListener("ended", finishVillainClip);
+          video.removeEventListener("error", abortVillainClip);
+          restoreMainVideo2AfterVillain();
+        };
+        video.addEventListener("ended", finishVillainClip);
+        video.addEventListener("error", abortVillainClip);
+        video.src = clip;
+        video.load();
+        video.play().catch(() => abortVillainClip());
+      });
+    });
+  </script>
+</body>
+</html>
